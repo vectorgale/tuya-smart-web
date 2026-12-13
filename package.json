@@ -1,0 +1,27 @@
+{
+  "name": "tuya-smart-web",
+  "version": "1.0.0",
+  "description": "Zero-dependency web control center for Tuya & Smart Life devices with QR Code + User Code login, dynamic Data Point controls, multi-gang switch splitting, and interactive demo mode.",
+  "main": "server.js",
+  "license": "MIT",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "keywords": [
+    "tuya",
+    "smart-life",
+    "smart-home",
+    "iot",
+    "dashboard",
+    "web-app",
+    "qr-login",
+    "zero-dependency"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/vectorgale/tuya-smart-web.git"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

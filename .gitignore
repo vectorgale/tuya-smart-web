@@ -1,0 +1,9 @@
+.env
+.env.local
+*.local.json
+config.local.json
+scenes.local.json
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
