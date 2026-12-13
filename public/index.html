@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Tuya Smart Home — Web Control Center</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0%25' stop-color='%23ff6b2c'/%3E%3Cstop offset='100%25' stop-color='%23f59e0b'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M32 14L14 29h6v19h10V36h4v12h10V29h6L32 14z' fill='%23fff'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Navigation Bar -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <div class="brand">
+          <div class="brand-logo" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 10.5L12 3l9 7.5" />
+              <path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5" />
+              <circle cx="12" cy="14" r="2.2" />
+            </svg>
+          </div>
+          <div>
+            <div class="brand-title">Tuya Web Home</div>
+            <div class="brand-subtitle" id="runtimeSubtitle">Smart Device Control Center</div>
+          </div>
+        </div>
+
+        <button class="mode-pill" id="modeBadgeBtn" title="Configure Tuya Cloud or Demo Mode">
+          <span class="dot" id="modeDot"></span>
+          <span id="modeBadgeText">Loading...</span>
+        </button>
+      </div>
+
+      <div class="topbar-right">
+        <label class="select-wrap" title="Switch Home">
+          <span class="sr-only">Home</span>
+          <select id="homeSelect" class="control-select"></select>
+        </label>
+
+        <label class="select-wrap" title="Auto-refresh interval">
+          <span class="sr-only">Auto Refresh</span>
+          <select id="pollSelect" class="control-select">
+            <option value="0">Sync: Manual</option>
+            <option value="5000">Sync: 5s</option>
+            <option value="10000" selected>Sync: 10s</option>
+            <option value="30000">Sync: 30s</option>
+          </select>
+        </label>
+
+        <button class="icon-btn" id="refreshBtn" title="Refresh Devices Now" aria-label="Refresh Devices">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" />
+            <path d="M21 3v5h-5" />
+          </svg>
+        </button>
+
+        <button class="icon-btn" id="themeBtn" title="Toggle Dark / Light Theme" aria-label="Toggle Theme">
+          <svg id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+        </button>
+
+        <button class="btn btn-primary" id="openSettingsBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 2v4M12 18v4M4.93 4.93l2.83 2.83M16.24 16.24l2.83 2.83M2 12h4M18 12h4M4.93 19.07l2.83-2.83M16.24 7.76l2.83-2.83" />
+          </svg>
+          <span>Connect Tuya</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Dashboard Content -->
+    <main class="main-content">
+      <!-- Banner when in Demo Mode -->
+      <section class="demo-banner" id="demoBanner" hidden>
+        <div class="demo-banner-text">
+          <span class="pill-tag">INTERACTIVE DEMO</span>
+          <span>You are controlling simulated Tuya devices. Link your real Smart Life / Tuya Smart account in seconds using your <strong>User Code + QR Code</strong> (just like Home Assistant).</span>
+        </div>
+        <div class="demo-banner-actions">
+          <button class="btn btn-ghost btn-sm" id="resetDemoBtn">Reset Demo</button>
+          <button class="btn btn-primary btn-sm" id="bannerConnectBtn">Scan QR to Connect</button>
+        </div>
+      </section>
+
+      <!-- Cloud Error Banner -->
+      <section class="error-banner" id="errorBanner" hidden>
+        <div class="error-banner-text" id="errorBannerMsg"></div>
+        <button class="btn btn-ghost btn-sm" id="errorFixBtn">Open Cloud Settings</button>
+      </section>
+
+      <!-- Summary KPI Strip -->
+      <section class="kpi-grid" aria-label="Smart Home Overview">
+        <div class="kpi-card">
+          <div class="kpi-label">Active Devices</div>
+          <div class="kpi-value" id="kpiActive">0 / 0</div>
+          <div class="kpi-meta" id="kpiActiveMeta">Powered on right now</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Connectivity</div>
+          <div class="kpi-value" id="kpiOnline">0 Online</div>
+          <div class="kpi-meta" id="kpiOfflineMeta">0 offline</div>
+        </div>
+        <div class="kpi-card">
+          <div class="kpi-label">Live Energy &amp; Climate</div>
+          <div class="kpi-value" id="kpiEnergy">--</div>
+          <div class="kpi-meta" id="kpiClimateMeta">No telemetry sensors</div>
+        </div>
+        <div class="kpi-card kpi-actions-card">
+          <div class="kpi-label">Quick Actions</div>
+          <div class="kpi-quick-btns">
+            <button class="btn btn-secondary btn-sm" id="allLightsOffBtn">All Lights Off</button>
+            <button class="btn btn-secondary btn-sm" id="openLogBtn">Activity Log (<span id="logCountBadge">0</span>)</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- Quick Scenes Section -->
+      <section class="section-block">
+        <div class="section-header">
+          <div>
+            <h2>Quick Scenes</h2>
+            <p class="section-sub">One-tap multi-device automation macros</p>
+          </div>
+          <button class="btn btn-secondary btn-sm" id="newSceneBtn">+ New Scene</button>
+        </div>
+        <div class="scenes-grid" id="scenesGrid"></div>
+      </section>
+
+      <!-- Filter Bar & Devices Grid -->
+      <section class="section-block">
+        <div class="section-header devices-header">
+          <div>
+            <h2>Devices</h2>
+            <p class="section-sub" id="devicesSub">Click any device card for full Data Point controls &amp; DP inspector</p>
+          </div>
+          <div class="search-wrap">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8" />
+              <path d="M21 21l-4.35-4.35" />
+            </svg>
+            <input type="search" id="searchInput" placeholder="Search devices, rooms, or codes..." autocomplete="off" />
+          </div>
+        </div>
+
+        <div class="filters-row">
+          <div class="chip-group" id="roomFilters" aria-label="Filter by Room"></div>
+          <div class="chip-group" id="categoryFilters" aria-label="Filter by Category"></div>
+        </div>
+
+        <div class="devices-grid" id="devicesGrid"></div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Slide-Over Device Detail Drawer -->
+  <div class="drawer-backdrop" id="drawerBackdrop" hidden></div>
+  <aside class="device-drawer" id="deviceDrawer" aria-hidden="true">
+    <div class="drawer-header">
+      <div class="drawer-title-group">
+        <div class="drawer-icon" id="drawerIcon"></div>
+        <div>
+          <h3 id="drawerName">Device</h3>
+          <div class="drawer-subtitle" id="drawerMeta"></div>
+        </div>
+      </div>
+      <div class="drawer-header-actions">
+        <button class="icon-btn" id="drawerRefreshBtn" title="Refresh Device Status">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12a9 9 0 1 1-2.64-6.36L21 8" />
+            <path d="M21 3v5h-5" />
+          </svg>
+        </button>
+        <button class="icon-btn" id="closeDrawerBtn" title="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="drawer-body" id="drawerBody">
+      <!-- Dynamic controls injected here -->
+    </div>
+  </aside>
+
+  <!-- Tuya Connection Modal (Home Assistant-style QR Login + Cloud API + Demo) -->
+  <div class="modal-backdrop" id="settingsModal" hidden>
+    <div class="modal-card modal-lg" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="settingsTitle">Connect Your Tuya / Smart Life Account</h3>
+          <p class="modal-sub">Sign in with User Code + QR Scan (like Home Assistant), Developer Cloud API, or Demo Mode</p>
+        </div>
+        <button class="icon-btn" id="closeSettingsBtn" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <div class="mode-switcher mode-switcher-3" role="radiogroup" aria-label="Connection Mode">
+          <button type="button" class="mode-option" data-mode="sharing" id="optModeSharing">
+            <div class="mode-opt-head">
+              <strong>QR Code + User Code</strong>
+              <span class="rec-badge">Recommended</span>
+            </div>
+            <span>Like Home Assistant — scan with Smart Life / Tuya Smart app, no developer account</span>
+          </button>
+          <button type="button" class="mode-option" data-mode="cloud" id="optModeCloud">
+            <strong>Developer Cloud API</strong>
+            <span>Connect with Tuya IoT Platform Access ID &amp; Access Secret</span>
+          </button>
+          <button type="button" class="mode-option" data-mode="demo" id="optModeDemo">
+            <strong>Interactive Demo</strong>
+            <span>Explore the dashboard with simulated Tuya devices</span>
+          </button>
+        </div>
+
+        <!-- PANEL 1: Home Assistant-style QR Code + User Code -->
+        <div id="panelSharing" class="auth-panel">
+          <div class="connected-card" id="sharingConnectedCard" hidden>
+            <div class="connected-card-info">
+              <div class="connected-badge">● Linked via Smart Life / Tuya QR</div>
+              <div class="connected-meta" id="sharingAccountMeta"></div>
+            </div>
+            <div class="connected-card-actions">
+              <button type="button" class="btn btn-primary btn-sm" id="useSharingBtn">Use This Account</button>
+              <button type="button" class="btn btn-danger btn-sm" id="logoutSharingBtn">Sign Out</button>
+            </div>
+          </div>
+
+          <div class="qr-steps-box">
+            <div class="qr-step-guide">
+              <strong>Where to find your User Code:</strong>
+              Open <strong>Smart Life</strong> or <strong>Tuya Smart</strong> on your phone &rarr; <strong>Me</strong> &rarr; <strong>Settings (gear icon)</strong> &rarr; <strong>Account and Security</strong> &rarr; copy <strong>User Code</strong>.
+            </div>
+
+            <form id="qrStartForm" class="qr-usercode-row">
+              <label class="field" style="flex:1;">
+                <span>Smart Life / Tuya User Code</span>
+                <input type="text" id="qrUserCodeInput" placeholder="e.g. az1649283746123abcde" autocomplete="off" required />
+              </label>
+              <button type="submit" class="btn btn-primary" id="generateQrBtn" style="align-self:flex-end;height:39px;">
+                Generate QR Code
+              </button>
+            </form>
+
+            <div class="test-result" id="qrStatusBox" hidden></div>
+
+            <div class="qr-stage" id="qrStage" hidden>
+              <div class="qr-card-frame" id="qrSvgWrap" aria-label="Scan QR Code"></div>
+              <div class="qr-stage-details">
+                <div class="qr-poll-pill" id="qrPollPill">
+                  <span class="pulse-dot"></span>
+                  <span id="qrPollText">Scan QR code, confirm in app, then click Complete Login</span>
+                </div>
+                <ol class="qr-scan-steps">
+                  <li>Open <strong>Smart Life</strong> or <strong>Tuya Smart</strong> on your phone.</li>
+                  <li>Tap the <strong>Scan</strong> icon (top-right of the <em>Me</em> tab or <em>+</em> menu) and scan this QR code.</li>
+                  <li>Tap <strong>Confirm Login</strong> on your phone, then click the button below.</li>
+                </ol>
+                <div class="qr-stage-actions">
+                  <button type="button" class="btn btn-primary btn-sm" id="checkQrNowBtn">I've Confirmed — Complete Login</button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="regenQrBtn">Regenerate QR Code</button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="stopQrBtn">Cancel</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="modal-actions">
+            <div class="spacer"></div>
+            <button type="button" class="btn btn-ghost" id="closeSharingCancelBtn">Close</button>
+          </div>
+        </div>
+
+        <!-- PANEL 2: Developer Cloud API -->
+        <div id="panelCloud" class="auth-panel" hidden>
+          <form id="settingsForm" class="settings-form">
+            <div class="form-row-2">
+              <label class="field">
+                <span>Data Center Region</span>
+                <select id="cfgRegion">
+                  <option value="eu">Central Europe (openapi.tuyaeu.com)</option>
+                  <option value="we">Western Europe (openapi-weaz.tuyaeu.com)</option>
+                  <option value="us">Western America (openapi.tuyaus.com)</option>
+                  <option value="ea">Eastern America (openapi-ueaz.tuyaus.com)</option>
+                  <option value="cn">China (openapi.tuyacn.com)</option>
+                  <option value="in">India (openapi.tuyain.com)</option>
+                  <option value="sg">Singapore (openapi-sg.iotbing.com)</option>
+                </select>
+              </label>
+
+              <label class="field">
+                <span>Smart Life / Tuya App UID <small>(optional)</small></span>
+                <input type="text" id="cfgUid" placeholder="e.g. eu1649283746123abcde" autocomplete="off" />
+              </label>
+            </div>
+
+            <div class="form-row-2">
+              <label class="field">
+                <span>Access ID (Client ID)</span>
+                <input type="text" id="cfgAccessId" placeholder="Paste Tuya Cloud Access ID" autocomplete="off" />
+              </label>
+
+              <label class="field">
+                <span>Access Secret (Client Secret)</span>
+                <input type="password" id="cfgAccessSecret" placeholder="Paste Tuya Cloud Access Secret" autocomplete="new-password" />
+                <small id="secretHint" class="field-hint"></small>
+              </label>
+            </div>
+
+            <div class="test-result" id="testResultBox" hidden></div>
+
+            <div class="modal-actions">
+              <button type="button" class="btn btn-secondary" id="testConnBtn">Test Cloud Connection</button>
+              <div class="spacer"></div>
+              <button type="button" class="btn btn-ghost" id="cancelSettingsBtn">Cancel</button>
+              <button type="submit" class="btn btn-primary" id="saveSettingsBtn">Save &amp; Use Cloud API</button>
+            </div>
+          </form>
+
+          <details class="setup-guide">
+            <summary>Developer Cloud API Setup Guide (Advanced)</summary>
+            <ol>
+              <li>Sign in to the <a href="https://platform.tuya.com/" target="_blank" rel="noreferrer">Tuya Developer Platform</a> and go to <strong>Cloud &rarr; Development</strong>.</li>
+              <li>Create a <strong>Smart Home</strong> Cloud Project and subscribe to <strong>IoT Core</strong> and <strong>Authorization Token Management</strong>.</li>
+              <li>Link your app under <strong>Devices &rarr; Link Tuya App Account</strong> and copy your <strong>Access ID</strong> and <strong>Access Secret</strong>.</li>
+            </ol>
+          </details>
+        </div>
+
+        <!-- PANEL 3: Interactive Demo -->
+        <div id="panelDemo" class="auth-panel" hidden>
+          <div class="qr-step-guide">
+            <strong>Interactive Demo Mode</strong> lets you test every dashboard control, slider, HSV color picker, scene, and DP inspector with 8 simulated Tuya devices without signing in.
+          </div>
+          <div class="modal-actions">
+            <div class="spacer"></div>
+            <button type="button" class="btn btn-ghost" id="cancelDemoBtn">Cancel</button>
+            <button type="button" class="btn btn-primary" id="enableDemoBtn">Switch to Demo Mode</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Create Scene Modal -->
+  <div class="modal-backdrop" id="sceneModal" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="sceneModalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="sceneModalTitle">Create Custom Scene</h3>
+          <p class="modal-sub">Combine actions across your devices into a one-tap scene</p>
+        </div>
+        <button class="icon-btn" id="closeSceneModalBtn" aria-label="Close">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M18 6L6 18M6 6l12 12" />
+          </svg>
+        </button>
+      </div>
+      <form id="sceneForm" class="modal-body settings-form">
+        <label class="field">
+          <span>Scene Name</span>
+          <input type="text" id="sceneNameInput" required placeholder="e.g. Evening Relax" />
+        </label>
+        <label class="field">
+          <span>Description</span>
+          <input type="text" id="sceneDescInput" placeholder="What does this scene do?" />
+        </label>
+
+        <div class="field">
+          <span>Actions</span>
+          <div id="sceneActionsList" class="scene-actions-list"></div>
+          <button type="button" class="btn btn-secondary btn-sm" id="addSceneActionBtn">+ Add Device Action</button>
+        </div>
+
+        <div class="modal-actions">
+          <div class="spacer"></div>
+          <button type="button" class="btn btn-ghost" id="cancelSceneBtn">Cancel</button>
+          <button type="submit" class="btn btn-primary">Save Scene</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Activity Log Modal -->
+  <div class="modal-backdrop" id="logModal" hidden>
+    <div class="modal-card modal-lg" role="dialog" aria-modal="true" aria-labelledby="logTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="logTitle">Live Command &amp; Telemetry Log</h3>
+          <p class="modal-sub">Every Data Point command and Cloud API response in this session</p>
+        </div>
+        <div class="drawer-header-actions">
+          <button class="btn btn-ghost btn-sm" id="clearLogBtn">Clear</button>
+          <button class="icon-btn" id="closeLogBtn" aria-label="Close">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M18 6L6 18M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="modal-body">
+        <div class="log-list" id="logList"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+
+  <script src="/qrcode.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>
